@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
-import { Collection, Db, InsertOneResult } from 'mongodb'
-import { InjectMongoCollection, InjectMongoDatabase } from '../source/mongo.decorators'
+import { InjectMongoCollection, InjectMongoDatabase } from '../../source/mongo.decorators'
 import { TTestingDocument } from './tests.types'
+import type { Collection, Db, InsertOneResult } from 'mongodb'
 
 export const COLLECTION_NAME = 'testing'
 

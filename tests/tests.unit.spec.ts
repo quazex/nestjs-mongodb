@@ -1,22 +1,32 @@
 import { Faker, faker } from '@faker-js/faker'
-import { describe, expect, jest, test } from '@jest/globals'
 import { Injectable, Module, ValueProvider } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { MongoProviders, MongoTokens } from '../source'
 import { MongoOptionsFactory } from '../source/mongo.interfaces'
 import { MongoModule } from '../source/mongo.module'
 import { MongoOptions } from '../source/mongo.types'
-
-jest.mock('mongodb', () => ({
-  MongoClient: jest.fn().mockReturnValue({
-    connect: jest.fn(),
-    close: jest.fn(),
-    db: jest.fn().mockReturnValue({
-      collection: jest.fn(),
-    }),
-  }),
-}))
+import type { MongoClient } from 'mongodb'
 
 describe('Mongo > Unit', () => {
+  // Клиент подменяется шпионом, а не vi.mock('mongodb'): при isolate: false мок модуля протёк бы в другие файлы
+  beforeEach(() => {
+    vi.spyOn(MongoProviders, 'getClient').mockReturnValue({
+      provide: MongoTokens.getClient(),
+      useFactory: () => ({
+        connect: vi.fn(),
+        close: vi.fn(),
+        db: vi.fn().mockReturnValue({
+          collection: vi.fn(),
+        }),
+      }) as unknown as MongoClient,
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   test('forRoot()', async() => {
     const tBuilder = Test.createTestingModule({
       imports: [
