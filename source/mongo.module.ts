@@ -1,18 +1,18 @@
-import { DynamicModule, OnModuleDestroy, OnModuleInit } from '@nestjs/common'
+import { DynamicModule, OnApplicationShutdown, OnModuleInit } from '@nestjs/common'
 import { MongoClient } from 'mongodb'
 import { InjectMongoClient } from './mongo.decorators'
 import { MongoAsyncOptions } from './mongo.interfaces'
 import { MongoProviders } from './mongo.providers'
 import { MongoOptions } from './mongo.types'
 
-export class MongoModule implements OnModuleInit, OnModuleDestroy {
+export class MongoModule implements OnModuleInit, OnApplicationShutdown {
   constructor(@InjectMongoClient() private readonly client: MongoClient) {}
 
   public async onModuleInit(): Promise<void> {
     await this.client.connect()
   }
 
-  public async onModuleDestroy(): Promise<void> {
+  public async onApplicationShutdown(): Promise<void> {
     await this.client.close()
   }
 
