@@ -1,7 +1,7 @@
 import { Faker, faker } from '@faker-js/faker'
 import { Injectable, Module, ValueProvider } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest'
 import { MongoProviders, MongoTokens } from '../source'
 import { MongoOptionsFactory } from '../source/mongo.interfaces'
 import { MongoModule } from '../source/mongo.module'
@@ -105,5 +105,25 @@ describe('Mongo > Unit', () => {
     expect(oModule).toBeInstanceOf(MongoModule)
 
     await tFixture.close()
+  })
+
+  test('Closes client after HTTP server on shutdown', async() => {
+    const tBuilder = Test.createTestingModule({
+      imports: [
+        MongoModule.forRoot({
+          url: faker.internet.url(),
+        }),
+      ],
+    })
+    const tFixture = await tBuilder.compile()
+
+    // В dispose() Nest останавливает HTTP сервер и микросервисы
+    const dispose = vi.spyOn(tFixture as unknown as { dispose: () => Promise<void> }, 'dispose')
+    const client = tFixture.get<{ close: Mock }>(MongoTokens.getClient())
+
+    await tFixture.close()
+
+    expect(client.close).toHaveBeenCalledOnce()
+    expect(client.close).toHaveBeenCalledAfter(dispose)
   })
 })
